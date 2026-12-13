@@ -99,6 +99,19 @@
  *                  source's; the *behavior* modeled on top is a minimal
  *                  approximation (see soc.c). These replaced earlier
  *                  PL011 and SP804 stand-ins that had no evidence at all.
+ *                  Verification so far (details in README item B1):
+ *                  openiBoot's S5L8900-era timer.c corroborates the
+ *                  timer's shape (six registers per channel: CONFIG,
+ *                  STATE, COUNT_BUFFER, COUNT_BUFFER2, PRESCALER,
+ *                  UNKNOWN3, at least seven channels) but shows system
+ *                  registers this model lacks (IRQSTAT, IRQLATCH,
+ *                  TICKSHIGH, TICKSLOW), so the 0x118 status register
+ *                  modeled here, taken from the S5L8720, is probably
+ *                  wrong for this chip. A maintainer-supplied note
+ *                  conflicts with the S5L8720 layout on channels 4-7,
+ *                  the register roles, and the global-register offsets;
+ *                  offsets were not visible in any source reached, so
+ *                  the model is deliberately unchanged.
  *   PLACEHOLDER  — a base address or size picked to give every region
  *                  a sensible, non-overlapping home so the emulator
  *                  works end-to-end, but not sourced from anywhere.
