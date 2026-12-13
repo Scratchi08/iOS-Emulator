@@ -367,11 +367,45 @@ core work.
   DERIVED from the Samsung family and the sibling S5L8720 respectively,
   rather than the no-evidence PL011/SP804 stand-ins they replaced.
   **Still open:**
-  1. Verify the DERIVED layouts against S5L8900-specific code. The least
-     certain parts: the UART's UFSTAT/interrupt registers; the timers'
-     prescaler/divider/clock-select behavior, which clock they run from,
-     and whether timers 0-3 interrupt. Best sources: openiBoot's UART and
-     timer drivers, or the device tree's remaining properties.
+  1. Verify the DERIVED layouts against S5L8900-specific code. Progress:
+     - *Timer shape corroborated.* openiBoot's S5L8900-era `timer.c`
+       (planetbeing/iphonelinux, `openiboot/timer.c`) gives each channel
+       six registers named CONFIG, STATE, COUNT_BUFFER, COUNT_BUFFER2,
+       PRESCALER and UNKNOWN3, in that order, with at least seven
+       channels. That matches the six-register shape of the sibling
+       S5L8720 page and of a maintainer-supplied note (offsets
+       `0x00`-`0x14`, `0x20` stride).
+     - *System registers exist that the model lacks.* The same file uses
+       IRQSTAT, IRQLATCH (acknowledged by reading it, then writing it
+       back with the status value), and TICKSHIGH/TICKSLOW (a 64-bit tick
+       counter read high, low, high again). So the model's `0x118` IRQ
+       status register — borrowed from the S5L8720 — is probably wrong
+       for this chip, and the model has no tick counter.
+     - *Unresolved conflicts.* (a) Channels 4-7: the sibling page puts
+       them at `0xA0/0xC0/0xE0/0x100`; the maintainer note implies a plain
+       `0x20` stride (`0x80`-`0xE0`). (b) The note's global registers at
+       `0x100`/`0x104` would collide with the sibling's channel 7. (c)
+       Register roles: the note makes `0x08` the primary count/reload and
+       `0x0C` the compare value, the sibling has `0x08` as compare and
+       `0x0C` as the counter buffer; openiBoot's names (COUNT_BUFFER
+       first) lean toward the note, but its offsets were not seen. (d) The
+       note puts start/stop in `0x00` ("TCON") yet also has a command
+       register at `0x04` ("TCMD"). (e) The note's names (TCON, TCMD,
+       TDATA0, TDATA1, TCNT, TICKCON, TICKCNT) matched nothing I could
+       find for this chip — TDATA0/TDATA1/TCNT are naming from older
+       Samsung ARM7 timers — and the openiBoot names for the tick
+       registers are TICKSHIGH/TICKSLOW, so the note's provenance is
+       unconfirmed.
+     - *UART still unverified.* The maintainer supplied a directory
+       listing of a `drivers/uart/{inc,src}` tree. It holds no register
+       information, and its layout doesn't resemble the flat openiBoot
+       tree, so it is probably from a different project. The contents of
+       its `uart_regs.h` (or the S5L8900 UART driver's) are what's needed.
+     - *Decision:* no model changes were made, because the only numbers
+       available disagree with each other. The timer and UART models stay
+       as DERIVED until offsets from openiBoot's header (the one defining
+       `TIMER_*`; the UART equivalent) can be read — blocked this session
+       by a fetch rate limit.
   2. Which UART is the console (UART0 "iap" vs UART4 "debug").
   3. SRAM versus `edram`: whether the on-chip RAM the LLB runs from is the
      `0x22000000` region or the `0x18000000` `edram` node, and its size.
